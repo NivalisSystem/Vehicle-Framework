@@ -7,6 +7,7 @@
 		<maxSimultaneous>3</maxSimultaneous>
 		<subSounds>
 			<li>
+        <onCamera>true</onCamera>
 				<muteWhenPaused>true</muteWhenPaused>
 				<grains>
 					<li Class = "AudioGrain_Clip">

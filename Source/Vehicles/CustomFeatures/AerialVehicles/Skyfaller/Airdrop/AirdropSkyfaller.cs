@@ -160,8 +160,6 @@ public class AirdropSkyfaller : Skyfaller
 	public override void SpawnSetup(Map map, bool respawningAfterLoad)
 	{
 		base.SpawnSetup(map, respawningAfterLoad);
-		angle = Rand.Range(-30f, 30f);
-
 		foreach (Thing thing in innerContainer)
 		{
 			if (thing is Pawn pawn)
@@ -175,54 +173,53 @@ public class AirdropSkyfaller : Skyfaller
 		allowedGameStates = AllowedGameStates.PlayingOnMap)]
 	private static List<DebugActionNode> SpawnAirdrop()
 	{
-		List<DebugActionNode> debugActions = new List<DebugActionNode>();
+		List<DebugActionNode> debugActions = [];
 		debugActions.Add(
 			new DebugActionNode(SkyfallerDefOf.AirdropPackage.defName, DebugActionType.ToolMap)
 			{
-				action = delegate()
+				action = delegate
 				{
 					Map map = Find.CurrentMap;
 					if (map == null)
 					{
-						Log.Error($"Attempting to use DebugRegionOptions with null map.");
+						Log.Error("Attempting to use DebugRegionOptions with null map.");
 						return;
 					}
 					IntVec3 cell = UI.MouseCell();
-					Thing[] contents =
-					{
+					List<Thing> contents =
+					[
 						MakeAirdropContent(ThingDefOf.MedicineIndustrial),
 						MakeAirdropContent(ThingDefOf.MealSurvivalPack),
 						MakeAirdropContent(ThingDefOf.MealSurvivalPack),
 						MakeAirdropContent(ThingDefOf.MealSurvivalPack),
-						MakeAirdropContent(ThingDefOf.MealSurvivalPack),
 						MakeAirdropContent(ThingDefOf.Penoxycyline)
-					};
+					];
 					AirdropSkyfaller skyfaller =
-						AirdropSkyfallerMaker.MakeAirdrop(SkyfallerDefOf.AirdropPackage, true, contents);
+						AirdropSkyfallerMaker.MakeAirdrop(SkyfallerDefOf.AirdropPackage, contents,
+							AirdropProperties.Default with { packIntoContainer = true });
 					GenSpawn.Spawn(skyfaller, cell, map);
 				}
 			});
 		debugActions.Add(
 			new DebugActionNode(SkyfallerDefOf.AirdropParatrooper.defName, DebugActionType.ToolMap)
 			{
-				childGetter = delegate()
+				childGetter = delegate
 				{
 					Map map = Find.CurrentMap;
 					if (map == null)
 					{
-						Log.Error($"Attempting to use DebugRegionOptions with null map.");
+						Log.Error("Attempting to use DebugRegionOptions with null map.");
 						return null;
 					}
-					List<DebugActionNode> debugActionPawns = new List<DebugActionNode>();
+					List<DebugActionNode> debugActionPawns = [];
 					foreach (Pawn pawn in map.mapPawns.FreeColonists)
 					{
 						debugActionPawns.Add(new DebugActionNode(pawn.Label, DebugActionType.ToolMap,
-							delegate()
+							delegate
 							{
 								IntVec3 cell = UI.MouseCell();
 								AirdropSkyfaller skyfaller =
-									AirdropSkyfallerMaker.MakeAirdrop(SkyfallerDefOf.AirdropParatrooper, false,
-										pawn);
+									AirdropSkyfallerMaker.MakeAirdrop(SkyfallerDefOf.AirdropParatrooper, pawn, AirdropProperties.Default);
 								GenSpawn.Spawn(skyfaller, cell, map);
 							}));
 					}

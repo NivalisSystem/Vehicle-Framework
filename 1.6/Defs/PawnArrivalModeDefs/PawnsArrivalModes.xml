@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Defs>
   <PawnsArrivalModeDef FeatureFlag = "Paratroopers">
-    <defName>Paratrooper_Airdrop_Random</defName>
+    <defName>ParatrooperDrop</defName>
     <workerClass>Vehicles.Raiders.PawnsArrivalModeWorker_Airdrop</workerClass>
     <layerWhitelist>
       <li>Surface</li>
