@@ -1,8 +1,9 @@
 ﻿using System.Collections.Generic;
+using JetBrains.Annotations;
 using RimWorld;
 using SmashTools;
-using UnityEngine.Assertions;
 using Verse;
+using Verse.Sound;
 
 namespace Vehicles;
 
@@ -10,8 +11,6 @@ public class DropShip : IExposable
 {
 	private const float DropAngleRange = 15;
 	private static readonly FloatRange ExtraAngleVariance = new(-5, 5);
-
-	private static readonly List<Pawn> UnspawnedParatroopers = [];
 
 	private Map map;
 	private Faction faction;
@@ -21,7 +20,9 @@ public class DropShip : IExposable
 	private DropZone dropZone;
 	private List<IAirDroppable> airDroppables = [];
 
-	public DropShip(Map map, DropZone dropZone, in Properties properties)
+	private Sustainer sustainer;
+
+	public DropShip(Map map, DropZone dropZone, Properties properties)
 	{
 		this.map = map;
 		this.dropZone = dropZone;
@@ -29,6 +30,8 @@ public class DropShip : IExposable
 	}
 
 	private float DropAngle { get; set; }
+
+	public IntVec3 Origin => dropZone.from;
 
 	public Faction Faction
 	{
@@ -47,6 +50,23 @@ public class DropShip : IExposable
 		airDroppables.Add(airDroppable);
 	}
 
+	public void OnSpawned()
+	{
+		if (FlyoverSoundDef != null)
+		{
+			if (FlyoverSoundDef.sustain)
+			{
+				sustainer = FlyoverSoundDef.TrySpawnSustainer(SoundInfo.InMap(
+					new TargetInfo(Origin, map),
+					MaintenanceType.PerTick));
+			}
+			else
+			{
+				FlyoverSoundDef.PlayOneShotOnCamera(map);
+			}
+		}
+	}
+
 	private void RecalculateDropAngle()
 	{
 		const float DownAngle = 180;
@@ -58,6 +78,7 @@ public class DropShip : IExposable
 
 	public void Tick()
 	{
+		sustainer?.Maintain();
 		if (properties.lifetime-- <= 0)
 		{
 			DropAll();
@@ -82,7 +103,14 @@ public class DropShip : IExposable
 		int index = dropZone.dropPoints.Count - airDroppables.Count;
 		IAirDroppable airDroppable = airDroppables.Pop();
 		IntVec3 dropSpot = dropZone.dropPoints[index];
-		TryDropNear(airDroppable, map, dropSpot, DropAngle);
+		if (!TryDropNear(airDroppable, map, dropSpot, DropAngle))
+		{
+			airDroppable.OnFailureToDrop(map, dropSpot);
+		}
+		else
+		{
+			airDroppable.OnDropped(map, dropSpot);
+		}
 	}
 
 	private void DropAll()
@@ -96,37 +124,6 @@ public class DropShip : IExposable
 	private void Destroy()
 	{
 		map.GetCachedMapComponent<AirdropManager>().Remove(this);
-	}
-
-	private void ReleaseAirdrop()
-	{
-		//using ClearOnDispose<Pawn> cod = new(UnspawnedParatroopers);
-		//for (int i = 0; i < airDroppables.Count; i++)
-		//{
-		//	IAirDroppable droppable = airDroppables[i];
-		//	IntVec3 dropSpot = dropZone.dropPoints[i];
-		//	if (!TryDropNear(droppable, map, dropSpot, DropAngle))
-		//	{
-		//		UnspawnedParatroopers.Add(pawn);
-		//	}
-		//}
-
-		//if (UnspawnedParatroopers.Count > 0)
-		//{
-		//	const int TimeToEnter = 4 * 1000; // ms
-
-		//	Log.Warning($"Unable to spawn {UnspawnedParatroopers.Count} paratroopers. Entering from edge...");
-		//	List<Pawn> pawnsToEnterEdge = UnspawnedParatroopers.ToList();
-		//	new Debouncer(delegate
-		//	{
-		//		IntVec3 edgeWalkIn = dropZone.dropPoints[0];
-		//		foreach (Pawn pawn in pawnsToEnterEdge)
-		//		{
-		//			IntVec3 loc = CellFinder.RandomClosewalkCellNear(edgeWalkIn, map, 12);
-		//			GenSpawn.Spawn(pawn, loc, map, Rot4.Random);
-		//		}
-		//	}, TimeToEnter).Invoke();
-		//}
 	}
 
 	void IExposable.ExposeData()
@@ -147,10 +144,12 @@ public class DropShip : IExposable
 
 	private static bool TryDropNear(IAirDroppable airDroppable, Map map, IntVec3 dropCenter, float angle)
 	{
+		const int AccuracyRadii = 9; // TODO - Should be dependent on the droppable
+
 		//bool roofPunch = faction != null && faction.HostileTo(Faction.OfPlayer);
 		if (!DropCellFinder.TryFindDropSpotNear(dropCenter, map, out IntVec3 position,
 			allowFogged: false, canRoofPunch: true,
-			allowIndoors: true, maxRadius: 9,
+			allowIndoors: true, maxRadius: AccuracyRadii,
 			mustBeReachableFromCenter: false))
 		{
 			return false;

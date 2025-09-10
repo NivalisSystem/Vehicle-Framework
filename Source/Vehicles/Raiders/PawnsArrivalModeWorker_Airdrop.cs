@@ -27,7 +27,7 @@ internal class PawnsArrivalModeWorker_Airdrop : PawnsArrivalModeWorker
 		{
 			lifetime = DefaultTicksToFlyOver,
 			delayDropByTicks = DefaultDelayTicks,
-			ticksBetweenDrops = 15
+			ticksBetweenDrops = 30
 		};
 		DropShip carrier = new(map, dropZone, props)
 		{

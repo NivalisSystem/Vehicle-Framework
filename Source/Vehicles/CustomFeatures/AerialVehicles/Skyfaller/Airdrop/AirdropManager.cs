@@ -9,6 +9,7 @@ namespace Vehicles;
 public class AirdropManager : MapComponent
 {
 	private List<DropShip> dropShips = [];
+	private List<Sustainer> sustainers = [];
 
 	private readonly EdgePoints[] dropZones = new EdgePoints[4];
 
@@ -19,16 +20,8 @@ public class AirdropManager : MapComponent
 
 	public void Spawn(DropShip dropShip)
 	{
-		if (dropShip.FlyoverSoundDef != null)
-		{
-			if (dropShip.FlyoverSoundDef.sustain)
-			{
-				// TODO - Paratroopers
-				Log.Error("Sustainer flyover sound is not yet supported.");
-			}
-			dropShip.FlyoverSoundDef.PlayOneShotOnCamera(map);
-		}
 		dropShips.Add(dropShip);
+		dropShip.OnSpawned();
 	}
 
 	public void Remove(DropShip dropShip)

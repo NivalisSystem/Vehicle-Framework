@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using JetBrains.Annotations;
+using RimWorld;
 using Verse;
 
 namespace Vehicles;
@@ -33,5 +34,19 @@ public class AirdropSupplies : IAirDroppable
 	void IExposable.ExposeData()
 	{
 		Scribe_Deep.Look(ref airdrop, nameof(airdrop));
+	}
+
+	void IAirDroppable.OnDropped(Map map, IntVec3 pos)
+	{
+	}
+
+	void IAirDroppable.OnFailureToDrop(Map map, IntVec3 simPos)
+	{
+		IntVec3 dropCell = DropCellFinder.TradeDropSpot(map);
+		if (dropCell.InBounds(map))
+		{
+			Skyfaller skyfaller = AirdropSkyfallerMaker.MakeAirdrop(this, Rand.Range(-15, 15));
+			GenSpawn.Spawn(skyfaller, dropCell, map);
+		}
 	}
 }
